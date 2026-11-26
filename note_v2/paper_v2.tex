@@ -1,0 +1,501 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{xcolor,lmodern,microtype,booktabs,enumitem,hyperref,amssymb,amsmath,textcomp,graphicx,tabularx}
+\usepackage[font=small,labelfont=bf]{caption}
+\setlist{itemsep=1pt,topsep=2pt}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!50!black,citecolor=black}
+\newcommand{\code}[1]{\texttt{#1}}
+\renewcommand{\arraystretch}{1.08}
+
+% Every number in this file traces to: the public repository v1.0 (github.com/ibra049/polymarket-point-in-time @ a39adf8,
+% note/NUMBERS.md) or experiment_A/results/*.json (experiment A; reconciliation in experiment_A/RUN_LOG.md).
+
+\title{\vspace{-1.5em}Known at the Time? Point-in-Time Data, Trader Skill\\and Copy Trading on Polymarket}
+\author{Ibrahim El Makhtoum\thanks{The author led the study, chose the questions, read and approved every decision
+rule before it was frozen and before the data were read, and decided what to run, stop and publish. AI assistants (Claude,
+Anthropic; Codex, OpenAI) drafted the protocols and wrote the code and text drafts under his direction, and
+Codex performed the independent recomputations reported here. Appendix~\ref{app:built} describes the setup.
+Data: Polymarket Users v1.3 (Akey et al., 2026a), CC-BY-4.0. Code and frozen protocols:
+\url{https://github.com/ibra049/polymarket-point-in-time}.}}
+\date{Working paper, v2, November 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\begin{abstract}
+\noindent Backtests on Polymarket can assume three things: market terms were fixed at trade time, past winners were
+skilled, and a follower could get their prices. We test each on a public dataset of 588 million trades, after
+reproducing a published study's aggregates exactly (12 of 12 pre-registered checks). Terms: on-chain creation text
+shows that 38 of 5,559 ``by-deadline'' markets had their deadline materially changed after creation; in such markets
+the realized closing-time field is strongly associated with the outcome. Winners: judged against the prices they
+paid, 69 of 86,343 eligible wallets pass a skill test with false-discovery control. In a holdout scored once, they win
+2.3 percentage points more often than their prices imply; wallets ranked by past profit do about as well. Prices: in
+a historical simulation, copying the selected wallets one minute later returns about zero before fees and $-2.6\%$
+per \$1 after current fees. We froze decision rules before seeing results, with disclosed exceptions. Three simple
+inefficiencies give null results. An independent implementation recomputed the headline numbers.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A backtest makes a claim of the form: someone trading then, with what could be known and done then, would have earned
+this. In equities, the first half of that claim led to point-in-time databases, after work showed that look-ahead and later
+revisions to data change research results (Banz and Breen, 1986; Ljungqvist, Malloy and Marston, 2009). Prediction-market research is
+younger. Studies and vendor backtests often take market metadata from today's API, rank traders by realized profit, or
+price trades at the prints in the data.
+
+We test the claim in three places on Polymarket, an on-chain prediction market.
+\begin{enumerate}[nosep]
+  \item \textbf{Were the terms fixed?} We compare every ``will \ldots\ by $\langle$deadline$\rangle$'' market's
+        creation-time text, which is immutable on chain, with its current text, and we test whether the date fields
+        that researchers filter on are related to outcomes (Section~\ref{sec:terms}).
+  \item \textbf{Were the winners skilled?} We select wallets with an exact test against the prices they paid, with
+        false-discovery control and only data available at the selection date, and check whether they stay skilled
+        in later data (Section~\ref{sec:skill}).
+  \item \textbf{Could a follower get the prices?} We copy those wallets' entries after a delay of one minute, one hour
+        and one day, at the next qualifying trade print and current taker fees, in a holdout scored once
+        (Section~\ref{sec:copy}).
+\end{enumerate}
+First we check that we read the data correctly: we reproduce a published 588-million-trade study exactly
+(Section~\ref{sec:data}).
+
+\paragraph{What we find.}
+\begin{enumerate}[nosep]
+  \item \textbf{Terms: not always.} Of 5,559 by-deadline markets, 38 (0.68\%) had their deadline materially changed
+        after creation, mostly extensions of about two months. In by-deadline markets the realized closing-time field
+        tracks the outcome (a gap of 44 percentage points in YES rates), so it cannot stand in for a scheduled deadline.
+  \item \textbf{Winners: a few, and they persist.} Judged against the prices they paid, 69 of 86,343 eligible wallets
+        pass the skill test. In the holdout they win 2.3 percentage points more often than their prices imply. The
+        wallets with the highest past profit do about as well, so the test finds a different set of wallets, not a
+        better one.
+  \item \textbf{Prices: not in our simulation.} At the wallets' own prices their entries return $+6.0\%$ per \$1. A
+        follower one minute later gets about zero before fees and $-2.6\%$ after current fees. The one-hour result
+        and its sensitivity to the fee schedule are in Section~\ref{sec:copy}.
+\end{enumerate}
+Three simple inefficiencies give null results under the same standard (Table~\ref{tab:all}).
+
+\paragraph{What we do not claim.} Nothing here is a trading result. Copy returns are historical simulations on trade
+prints, not quotes, with today's fees applied to the past. We do not show that any published result changes.
+
+\paragraph{Method.} We committed each test's decision rule to version control before reading the data it judges.
+Table~\ref{tab:all} marks the exceptions. One AI model built each analysis, and a second recomputed the headline
+numbers independently from the written definitions. Every number traces to a file in the repository
+(\code{note/NUMBERS.md}; for Sections~\ref{sec:skill} and \ref{sec:copy}, \code{experiment\_A/RESULTS\_A.md}).
+
+\section{Related work}
+\label{sec:related}
+
+Prediction markets have long been studied as forecasting tools (Wolfers and Zitzewitz, 2004). Transaction-level work on
+Intrade found that individual accounts follow distinct trading strategies (Rothschild and Sethi, 2016). Wallet-level Polymarket data (Akey, Gr\'egoire, Harvie and Martineau, 2026a) now allow the same questions at
+scale. Cardozo and Rivero-Wildemauwe (2026) measure the favorite--longshot bias in 588 million Polymarket trades. We
+reproduce their aggregates exactly and build on the same release.
+
+Closest to our skill test is G\'omez-Cram, Guo, Jensen and Kung (2026), who build their own account-level data for
+markets resolved by the end of 2025. They compare each account's profit with 1,000 versions in which one random sign
+per event flips all its trades in that event: 3.2\% of all accounts are skilled at the 5\% level (1.95\% after a
+Benjamini--Hochberg correction), and 46\% of accounts skilled on a random training set of events are skilled again on
+the test events. A robustness check draws outcomes at each trade's execution price, close to our test against the
+price. They conclude that an informed minority makes prices accurate. Akey et al.\ (2026a) find modest month-to-month
+persistence that may reflect selection, and a mixture model with a price benchmark puts the share of users with some
+skill at 29\%. Della Vedova (2026), as Akey et al.\ (2026a) describe it, separates the directional and execution parts of profit, and Akey et al.\ (2026b)
+show that quotes, not trades, carry most price discovery. Our differences are a walk-forward holdout scored once, in
+place of a random split of events, and a test of whether a follower could earn the edge after a delay and fees. None
+of the papers we read runs such a test; the copy-trading backtests we found come from vendors and rank wallets by
+realized profit or win rate.
+
+We borrow from the mutual-fund literature on luck and skill, which asks how many apparent winners chance alone would
+produce (Barras, Scaillet and Wermers, 2010; Fama and French, 2010). We control the false-discovery rate (Benjamini
+and Hochberg, 1995), estimate the share of true nulls in the spirit of Barras et al., and then evaluate the selected
+wallets forward in time.
+
+On metadata, Nechepurenko (2026) counts 1,549 creator clarifications on 1,350 of 185,550 Polymarket questions, but does
+not evaluate deadline changes. A search of arXiv, SSRN, Polymarket's documentation and Dune (2026-11-11) found no
+study that counts post-creation deadline edits or tests whether date fields are related to outcomes.
+
+\section{Data and exact replication}
+\label{sec:data}
+
+\paragraph{Data.} Polymarket Users v1.3 (Akey et al., 2026a; Hugging Face \code{vgregoire/polymarket-users} at commit
+\code{91ddb961}, CC-BY-4.0) holds 588,287,492 trades from November 2022 to March 2026, with market and outcome metadata.
+We re-hashed all 1,218 trade files against the published manifest. We recover each market's creation-time text from
+Polymarket's UMA adapter \code{QuestionInitialized} events on Polygon. The question identifier is a hash of this text,
+so the record cannot be changed. Current text comes from the Gamma API (fetched 2026-10-07).
+
+\paragraph{Replication.} We re-implemented the sample filters and return definitions of Cardozo and Rivero-Wildemauwe
+(2026) and pre-registered 12 checks against their published values. All pass (Table~\ref{tab:rep}). Matching the
+taker and maker returns separately rules out swapped roles. A second implementation, written from the paper's
+definitions without opening our code, reproduces all four headline values. The headline targets were known, so this
+check is independent but not blinded. A rerun of the unchanged code reproduced all 55 output values byte for byte.
+Intermediate counts differ from the paper's by about 28,000 rows before converging. The gap matches the 28,554 trades
+that carry no market identifier, none of which has a known payoff. We could not confirm that the paper drops the same
+rows. A script check of 46 transactions (56 fills) against on-chain
+\code{OrderFilled} logs matched shares and prices within $10^{-6}$.
+
+\begin{table}[h]\centering\small
+\caption{Replication of Cardozo and Rivero-Wildemauwe (2026): headline values, published and reproduced.}
+\label{tab:rep}
+\begin{tabular}{lrrl}\toprule
+Quantity & Published & Reproduced & Second implementation\\\midrule
+Observed trades & 588,287,492 & 588,287,492 & exact\\
+Return-sample purchases & 560,909,624 & 560,909,624 & exact\\
+Taker favorite return & $+0.877\%$ & $+0.8775\%$ & within $10^{-15}$ of ours\\
+Maker favorite return & $+0.816\%$ & $+0.8163\%$ & within $10^{-15}$ of ours\\\midrule
+\multicolumn{4}{l}{All 12 pre-registered checks pass (11 point values and one confidence-interval rule).}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Were the terms fixed?}
+\label{sec:terms}
+
+\subsection{Deadline edits after creation}
+The population is the 5,744 markets phrased ``will \ldots\ by $\langle$deadline$\rangle$''. For each one we parse the
+deadline from the creation-time text and from the current text with the same frozen parser. We exclude 185
+unverifiable markets, which leaves 5,559. Differences under one hour are classed as format changes. The classification
+rule was frozen before counting, but after part of the list had been seen; we disclose this as an exception.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{fig1_deadline_edits.pdf}
+\caption{The 38 material deadline edits among 5,559 by-deadline markets. Each point is one market. The vertical axis
+is the current deadline minus the creation-time deadline, in days (symmetric log scale). Blue points are extensions
+(31) and orange points moved earlier (7). Diamonds mark the three events that hold 21 of the 31 extensions. Source:
+\code{deadline\_edits/deadline\_edits.csv}; counts recomputed independently.}
+\label{fig:edits}
+\end{figure}
+
+Thirty-eight markets in 20 events (0.68\%) had their deadline materially changed after creation (Figure~\ref{fig:edits}).
+Thirty-one were extended, by a median of 59 days, and seven moved earlier, by a median of 92 days. Three events hold
+21 of the 31 extensions. In 16 of the 38, the edit made the rules agree with a title that already implied the new
+deadline (an observation outside the frozen rule). Neither version is therefore safe as ground truth without a
+consistency check.
+We do not observe when each edit happened. A backtest that times entries by ``days before deadline'' from today's
+text can therefore use a deadline that did not yet exist when the trade was placed.
+
+\paragraph{How often terms change in general.} In a pre-registered random sample of 1,000 markets with a verifiable
+creation event (69\% sports), 0.7\% had their title changed, 0.16\% of comparable deadlines moved by at least an hour,
+and 0.8\% had an on-chain update to their terms. Edits are therefore rare overall. The by-deadline rate (0.68\%)
+is above the random-sample estimate (0.16\%), but that estimate rests on one edited market, so we do not claim a
+difference.
+
+\paragraph{Recording terms as they happen.} On-chain records give the creation-time text but not when later edits
+happened, and Polymarket's API serves only the current text. The remedy is a forward record. For the project behind
+this paper we ran a read-only collector that every six hours stored the text of every listed market under a content
+hash: 43 complete runs from 2026-08-22 to 2026-09-05, each covering 63,824--108,209 markets (about 3.5 million market
+observations), alongside order-book snapshots and a live stream of book updates. The null tests of
+Section~\ref{sec:nulls} use one day of it. A storage failure stopped it on 2026-09-06, and we do not analyse its edit
+counts here. The point for data users is practical: a point-in-time record of prediction-market terms exists only if
+someone collects it as it happens. The public quote data used by Akey et al.\ (2026b), for example, begin on 2026-02-21.
+
+\subsection{Do date fields encode the outcome?}
+The dataset documents two date fields: \code{expiration\_time} (``scheduled expiration / settlement time'') and
+\code{close\_time} (``when trading closed (resolution time when settled)''). The replicated paper restricts samples by
+``scheduled closing dates'' (its Table 14) without naming the column, and its equal-weight longshot returns range from
+$-13.1\%$ to $+30.7\%$ across those restrictions.
+
+Our first test of this question returned REJECT (no dependence found) under its frozen rule. Its $\pm$24-hour class
+boundary, however, mostly captured a time-zone convention, so the test did not measure what we intended. We disclosed the flaw, left the result unchanged, and ran a new pre-registered test
+on a fresh sample of 3,338 resolved by-deadline markets (1,803 events), with bands set from the outcome-free distribution of
+differences. The result is in Figure~\ref{fig:fields}. When \code{close\_time} is more than three days earlier than the
+deadline in the question, the market resolves YES 50.2\% of the time, against 5.9\% when they match: +44.3 points
+[36.4, 53.5], classed as dependence. For the scheduled \code{expiration\_time} the gap is +18.6 points [10.4, 27.6]
+(42.1\% against 23.5\%), just short of the frozen 20-point bar, so it is inconclusive. An independent reviewer
+recomputed both statistics. Both are associations, not evidence of an error in the replicated paper, whose field choice
+is unknown. We did not recompute its Table 14, because that would read outcomes reserved for another pre-registered
+study.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.55\linewidth]{fig2_date_fields.pdf}
+\caption{Date fields and outcomes in 3,338 resolved by-deadline markets. Each point is the YES rate of markets whose
+date field is more than three days earlier than the deadline in the question, minus the YES rate of markets where the
+two match, in percentage points, with a 95\% event-cluster bootstrap interval. The dashed line is the 20-point
+threshold frozen in advance: \code{close\_time} clears it and \code{expiration\_time} falls just short. Source:
+\code{date\_fields/pn3b/PN-3b\_result.json}.}
+\label{fig:fields}
+\end{figure}
+
+\section{Were the winners skilled?}
+\label{sec:skill}
+
+The skill and copy tests (Sections~\ref{sec:skill} and \ref{sec:copy}; ``experiment A'' in the repository) follow one
+protocol frozen on 2026-11-22, before any skill,
+profit or copy statistic was viewed (SHA-256 \code{9b79a162\ldots}). One draft profit aggregation for a holdout month
+ran before the freeze; only its row counts and file sizes were printed, and its files were deleted unopened. We logged
+four clarifications, each before the results it touches.
+
+\paragraph{Anchor.} We first imitate the classifier of G\'omez-Cram et al.\ (2026) as press coverage described it
+when we froze the protocol; we obtained the paper only afterwards. This checks our pipeline; it is not a
+replication. With fills from 2023--2025, random halves of each wallet's events and a per-fill direction test at
+$\alpha = 0.05$, 34.4\% of wallets classed skilled on one half are classed skilled on the other (754 of 2,191; 43,240
+eligible wallets). This lies inside the band fixed in advance (29--59\%) around the 44\% in press coverage. The paper
+itself reports 46\%, which leaves our figure inside a band of the same width. It randomizes one sign per event rather
+than per fill and requires at least 10 events, so our imitation is looser than the method. A time-ordered split gives
+36.8\%. Our sample holds 1,772,178 wallets (paper: 1.72 million accounts), and 3.4\% of them clear $z \ge 1.645$ on
+the full sample (paper: 3.2\%).
+
+\paragraph{A test against the price.} A direction test of this kind can reward wallets that sell tail risk and, unless
+they are removed, market makers who earn the spread. A follower can copy neither. We therefore test each wallet's \emph{entry bets}: its first taker
+fill in each event, normalized so that every fill is a purchase of one token at price $c$ (a sale of YES at $p$ is a
+purchase of NO at $1-p$), with $c \in [0.05, 0.95]$. Under the null that entries win no more often than the prices
+paid imply, the number of wins $K$ in $n$ bets is Poisson-binomial with probabilities $c_1, \dots, c_n$, and we compute
+$P(X \ge K)$ exactly. Wallets with at least 30 usable bets are eligible. The \emph{skill-selected} wallets
+are those that pass the Benjamini--Hochberg procedure at a false-discovery rate of 10\%.
+
+\paragraph{Walk-forward.} Selection uses only bets in markets whose scheduled expiration and actual close both fall on
+or before the selection date. The development fold selects on 2024-01-01 to 2025-06-30 and evaluates entries in 2025-H2. The holdout selects
+on 2024-01-01 to 2025-12-31 and evaluates entries from 2026-01-01 to 2026-03-15. We ran it once, after freezing the
+development code. We compare the skill-selected wallets with three groups: the same number of wallets with the highest
+past profit (\emph{top-profit} wallets), 500 activity-matched random draws of non-selected wallets, and all eligible
+wallets.
+
+\paragraph{Results.} Few wallets can be identified as skilled against the price. At the holdout cut, 69 of 86,343
+eligible wallets (0.08\%) pass. The estimated share of wallets with no skill is 1.0: fewer wallets have small p-values
+than chance would produce, as expected when taker entries pay the spread. A screen like this has low power to find
+individual wallets (Andrikogiannopoulou and Papakonstantinou, 2019), so the count does not show that skill is rare. Only 11.6\% of the 69 are also among the 69 wallets with the highest past
+profit. But the few stay skilled (Figure~\ref{fig:persist}). In the holdout, the 51 selected wallets that kept trading
+won 2.34 percentage points more often than their prices implied (95\% CI [1.98, 2.70]; 91,769 bets), above the 97.5th
+percentile of random draws (1.11). Of the 42 selected wallets with at least 20 bets, 20 (48\%) are individually
+significant again out of sample, against a 97.5th percentile of 15\% for random draws. The frozen verdict is \textbf{PERSISTENT}.
+The top-profit wallets show a similar edge (+2.17 points), so the test against the price finds a different but not a
+better set of wallets.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{fig3_persistence.pdf}
+\caption{Persistence. Share of out-of-sample entries won minus the average price paid, in percentage points, on the
+wallets' own entries. Zero means the wallets win exactly as often as their prices imply. Wallets are chosen by the
+skill test, by past profit (the same number), or not at all (all eligible). Bars are 95\% intervals clustered by event
+and by day (the larger is used). Grey band: 2.5th--97.5th percentile over 500 activity-matched random draws. Left: the
+development fold, which falls below its evidence floor (12 selected wallets with at least 20 bets) and is descriptive.
+Right: the holdout, corrected run. Source:
+\code{experiment\_A/results/*\_results.json}.}
+\label{fig:persist}
+\end{figure}
+
+\paragraph{Independent recompute.} A second implementation, written by Codex from the protocol text alone and without
+access to our code or results, reproduces the anchor and the development-fold statistics to floating-point precision.
+In the holdout it exposed a bug in our code: selection cut the date at 23:59:59 and so dropped 14 markets expiring at
+23:59:59.999 on 31 December, which moved one wallet across the false-discovery cutoff. As the protocol allows for a
+logged bug, we fixed it and reran the whole holdout once. Both runs are in the repository, and we report the corrected
+one throughout. The corrected run selects the same 69 wallets as the recompute, and all ten pre-specified numbers
+agree within their frozen tolerances. The anchor and persistence labels agree. The copy label does not, because its
+interval ends within 0.07 points of zero (Section~\ref{sec:copy}).
+
+\section{Could a follower get the prices?}
+\label{sec:copy}
+
+\paragraph{Copy rule.} For each entry of a followed wallet at time $t$, the follower buys the same token at the first
+aggressive buy print of at least \$5 in $[t+L, t+L+60\,\mathrm{min}]$, at the highest price printed at that moment,
+and holds to resolution. The delays $L$ are one minute, one hour (primary) and one day; $L = 0$ at the wallet's own
+price without fees measures the gross signal. The return per \$1 staked is $r = W/p' - 1 - \phi(1-p')$, where $W$ is the
+payoff, $p'$ the follower's price and $\phi$ the current taker fee rate of the market's category (Polymarket
+documentation, read 2026-11-22). Where the dataset's category does not pin down the rate, we take the higher one. This
+overstates costs for most crypto markets and for non-election politics markets; a lower reading is a frozen
+sensitivity. We cluster standard errors by event and by day and use the larger. If copying
+all eligible wallets looked profitable, the cost model would be wrong and the run void.
+
+\paragraph{Results (historical simulation).} Figure~\ref{fig:copy} and Table~\ref{tab:copy} give the return per \$1
+by delay. At the wallets' own prices, the skill-selected wallets' entries return $+6.0\%$ [5.1, 7.0]. One minute later the price
+has moved: $-0.4\%$ [$-1.2$, $+0.4$] before fees and $-2.6\%$ [$-3.4$, $-1.8$] after, in every run. In the primary cell (one hour,
+current fees), copying returns $-2.3\%$ [$-4.7$, $+0.1$] on 13,232 executed bets in 9,026 events. The interval's upper
+end is $+0.07\%$, so the frozen rule gives \textbf{INCONCLUSIVE}. The result is borderline: our first run, before the
+bug fix, gave $-2.4\%$ [$-4.8$, $-0.0$] and NOT COPYABLE, and so does the independent recompute on the same 69
+wallets, and one bet decides the side. We read the one-hour return as negative but not significantly so. Copying all eligible wallets loses at every delay, so the negative
+control holds. The top-profit wallets do not differ detectably from the skill-selected ones (a difference of $+0.8$ points
+[$-1.2$, $+2.7$] at one hour). The development fold shows the same pattern but falls below its evidence floor.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=0.95\linewidth]{fig4_copy_by_delay.pdf}
+\caption{Historical simulation, not a trading result. Return per \$1 from copying each entry of the followed wallets
+after a delay, with current taker fees and 95\% intervals clustered by event and by day. The first point is the
+wallet's own price with no fee. Fewer entries have a qualifying print at longer delays (14\% of skill-selected entries
+at one hour), so the points are not the same set of bets. Left: development fold (descriptive). Right: holdout,
+corrected run.}
+\label{fig:copy}
+\end{figure}
+
+\begin{table}[!t]\centering\footnotesize
+\caption{Holdout copy returns per \$1 (\%) with 95\% intervals; historical simulation. Returns are after current taker
+fees unless the column says ``no fee''. Entries 2026-01-01 to 2026-03-15; wallets selected on data to 2025-12-31. Corrected run (after the boundary-bug fix).}
+\label{tab:copy}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccc}\toprule
+Selection & Own price, no fee & 1 min & 1 min, no fee & \textbf{1 h (primary)} & 1 day\\\midrule
+Skill-selected (69) & $+6.05$ [5.09, 7.01] & $-2.61$ [$-3.43$, $-1.80$] & $-0.40$ [$-1.22$, $+0.42$] & $\mathbf{-2.33}$ [$-4.72$, $+0.07$] & $-4.43$ [$-15.8$, $+6.9$]\\
+Top profit (69) & $+5.83$ [4.42, 7.23] & $-1.92$ [$-3.36$, $-0.48$] & $+0.31$ [$-1.13$, $+1.75$] & $-3.09$ [$-5.11$, $-1.08$] & $-6.62$ [$-11.4$, $-1.9$]\\
+All eligible & $-0.72$ [$-1.04$, $-0.41$] & $-4.32$ [$-4.69$, $-3.96$] & $-2.12$ [$-2.49$, $-1.76$] & $-4.59$ [$-5.86$, $-3.32$] & $-6.18$ [$-9.4$, $-3.0$]\\\midrule
+\multicolumn{6}{l}{Primary cell, sensitivities: no fees $-0.11$; low fees $-2.16$ [$-4.56$, $+0.23$]; +1\textcent\ slippage $-4.93$;}\\
+\multicolumn{6}{l}{wallet-equal weighting $-8.44$; executed bets in unresolved markets counted as total losses $-2.84$.}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading.} In this holdout a small group of wallets keeps an edge at its own prices, and the edge does not
+reach a follower: at the first qualifying print one minute later, the price has already absorbed it. We do not test
+why. Speed, private information and the wallets' own price impact would all look the same in these data.
+
+\section{The same standard applied to simple inefficiencies}
+\label{sec:nulls} Three earlier tests gave null results, each scoped to
+what it tested (Table~\ref{tab:all}). The first two use our own six-hourly capture of public order books on one day
+(2026-08-20/21). Polymarket serves one mirrored order book, so YES and NO asks never summed below \$1 in 6,432
+pairs. Multi-outcome baskets showed no gap above the frozen 0.5-cent threshold in 105 complete event snapshots; the
+best gross gap, 1.8 cents, became $-0.48$ cents after taker fees. A screen on published numbers rules out equal-weight
+favorite buying after fees, though not the dollar-weighted version. A fourth test, a forward comparison of Bitcoin
+daily markets with option-implied probabilities, was stopped by its own frozen data-quality gate. The gate allowed at
+most 5\% failing snapshots and 12 of 61 failed, so we report INVALID-RUN and do not interpret the statistic.
+
+\begin{table}[!htb]\centering\footnotesize
+\caption{Every test in one place. ``Rule'' is the decision rule fixed before the data it judges were read; the notes
+mark the exceptions. Indep.: headline numbers recomputed with separate code by a second implementer (\checkmark). For
+the replication this covers the four headline values. For the BTC test, a second reviewer applied the frozen gate.}
+\label{tab:all}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xlc@{}}\toprule
+Test & Rule & Result & Status & Indep.\\\midrule
+Replication & 12 checks vs.\ published values & 12 of 12 pass & PASS & \checkmark\\
+Deadline edits & frozen parser; $\geq$1 h material$^a$ & 38 of 5,559 (0.68\%), 20 events & descriptive & \checkmark\\
+Edit rate & random 1,000 markets$^\dagger$ & title 0.7\%, deadline 0.16\%, update 0.8\% & descriptive & \checkmark\\
+Date fields, design 1 & $\pm$24 h classes & REJECT; design flawed (time zone), kept & REJECT & \checkmark\\
+Date fields, fresh & +20 pts bar, 3,338 markets & \code{close\_time} +44.3; \code{expiration\_time} +18.6 & dependence / inconcl. & \checkmark\\
+Mirrored book & mechanism check$^b$ & asks never below \$1 (6,432 pairs) & null & \checkmark\\
+Basket gaps & $>$0.5\textcent\ net$^\dagger$ & 0 of 105 snapshots & null & \checkmark\\
+Fee screen & best-case edge vs.\ fee & equal-weight favorites ruled out & null (scoped) & \checkmark\\
+BTC vs.\ options & $\leq$5\% failing snapshots & 12 of 61 failed & INVALID-RUN & \checkmark\\
+A: anchor & 29--59\% band & 34.4\% & ANCHOR-PASS & \checkmark\\
+A: persistence & CI $>$ 0 and above random & +2.34 pts; 48\% vs.\ random 97.5th pct.\ 15\% & PERSISTENT & \checkmark\\
+A: copy (1 h) & CI excludes 0 & $-2.3\%$ [$-4.7$, $+0.1$] & INCONCLUSIVE$^c$ & \checkmark\\\bottomrule
+\multicolumn{5}{@{}p{\linewidth}@{}}{\footnotesize $^a$ Frozen after part of the list had been seen. $^b$ No numeric threshold
+set in advance. $^\dagger$ Code and output were committed together, so commit order alone does not show that the code
+came before the output. $^c$ Historical simulation; borderline: our first run and the independent recompute give NOT COPYABLE.}
+\end{tabularx}
+\end{table}
+
+\section{Limitations}
+\label{sec:limits}
+\begin{itemize}[nosep]
+  \item \textbf{One platform, one data release.} Creation-time recovery needs on-chain events, which exist for 98\% of
+        the audited markets. Edit timing is unobserved.
+  \item \textbf{No published result is shown to change.} We did not recompute the replicated paper's Table 14. The
+        date-field test covers by-deadline markets only, and the two order-book tests cover one day.
+  \item \textbf{Execution.} The copy test uses trade prints, not quotes, with no depth or capacity. Quotes lead
+        trades in price discovery and trades cluster when books are tight (Akey et al., 2026b), so prints likely
+        understate what a follower would pay, and our copy returns are if anything optimistic. The test also applies
+        today's fee schedule to a past in which most markets had no fees. The one-hour label is borderline at current fees, and lower fee readings move its interval further above zero.
+  \item \textbf{One holdout quarter.} Most own-price entries are short crypto windows, which drop out at a one-hour
+        delay (14\% coverage). Returns at different delays therefore come from different sets of bets.
+  \item \textbf{The price is the null.} Favorite--longshot miscalibration could still make some wallets look skilled.
+  \item \textbf{Concentration.} Three wallets place 49\% of the selected wallets' bets, and our intervals are clustered
+        by event and day, not by wallet.
+  \item \textbf{Wallets are not people.} Our code did not compute the protocol's descriptive wash-trading flag; the
+        independent recompute did, and flagged no selected wallet. The anchor imitates a method from its press
+        description and is looser than the published method (Section~\ref{sec:skill}).
+  \item \textbf{Two protocol sensitivities.} Removing wallets whose fills are mostly maker fills lowers the anchor's
+        persistence to 25.5\%, outside the band. Keeping one bet per category and day leaves 9 of 34,529 wallets
+        selected.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+On Polymarket, market terms were not always fixed at trade time: deadlines are sometimes rewritten, and in
+by-deadline markets the realized closing-time field tracks the outcome. Few wallets pass a skill test against the
+prices they paid. Those few kept their edge in the holdout, and so did the wallets with the highest past profit. In
+our simulation a follower did not get their prices: the same entries return $+6.0\%$ per \$1 at the wallets' own
+prices and $-2.6\%$ at a follower's price one minute later with current fees. We do not show that any published
+result changes. We show that the answer can depend on which text and which price a backtest uses.
+
+\paragraph{Data and code.} For every section, the repository holds the frozen protocol, the code and the outputs.
+For Sections~\ref{sec:data} and \ref{sec:terms} and the simple-inefficiency tests it also holds a rerun script that
+starts from public inputs, and \code{note/NUMBERS.md} gives the verification level of each number. A few supporting
+counts there were not independently recomputed and are labeled as such.
+
+\footnotesize
+\section*{References}
+\sloppy
+\begin{itemize}[leftmargin=*,label={},nosep]
+  \item Akey, P., Gr\'egoire, V., Harvie, N., Martineau, C. (2026a). Who Wins and Who Loses in Prediction Markets?
+        Evidence from Polymarket. SSRN 6443103.
+  \item Akey, P., Gr\'egoire, V., Harvie, N., Martineau, C. (2026b). Trades, Quotes, and Price Discovery in
+        Prediction Markets. SSRN 7547106.
+  \item Andrikogiannopoulou, A., Papakonstantinou, F. (2019). Reassessing false discoveries in mutual fund
+        performance: skill, luck, or lack of power? \emph{Journal of Finance} 74(5), 2667--2688.
+  \item Banz, R., Breen, W. (1986). Sample-dependent results using accounting and market data: some evidence. \emph{Journal of
+        Finance} 41(4), 779--793.
+  \item Barras, L., Scaillet, O., Wermers, R. (2010). False discoveries in mutual fund performance: measuring luck in
+        estimated alphas. \emph{Journal of Finance} 65(1), 179--216.
+  \item Benjamini, Y., Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. \emph{Journal of the Royal
+        Statistical Society B} 57(1), 289--300.
+  \item Cardozo, M., Rivero-Wildemauwe, J.\,I. (2026). The Favorite-Longshot Bias in Prediction Markets: Evidence from
+        Polymarket. arXiv:2609.12878.
+  \item Fama, E., French, K. (2010). Luck versus skill in the cross-section of mutual fund returns. \emph{Journal of
+        Finance} 65(5), 1915--1947.
+  \item G\'omez-Cram, R., Guo, Y., Jensen, T.\,I., Kung, H. (2026). Prediction Market Accuracy: Crowd Wisdom or
+        Informed Minority? SSRN 6617059.
+  \item Della Vedova, J. (2026). Who Profits from Prediction Markets? Execution, Not Information. Working paper
+        (not read; described in Akey et al., 2026a).
+  \item Ljungqvist, A., Malloy, C., Marston, F. (2009). Rewriting history. \emph{Journal of Finance} 64(4), 1935--1960.
+  \item Nechepurenko, M. (2026). Resolution Is Not Settlement, Part I: Oracle Adjudication and Semantic Governance on
+        Polymarket. arXiv:2609.15368.
+  \item Rothschild, D., Sethi, R. (2016). Trading strategies and market microstructure: evidence from a prediction
+        market. \emph{Journal of Prediction Markets} 10(1), 1--29.
+  \item Wolfers, J., Zitzewitz, E. (2004). Prediction markets. \emph{Journal of Economic Perspectives} 18(2), 107--126.
+  \item Polymarket documentation: Resolution and clarifications; Trading fees (read 2026-11-11 and 2026-11-22).
+\end{itemize}
+\normalsize
+
+\clearpage
+\appendix
+\section{How this was built}
+\label{app:built}
+
+\paragraph{Setup.} One person directed two AI models as a small research lab. The author chose the questions, read and
+approved every decision rule before it was frozen and before the data were read, and decided what to run, what to stop and what
+to publish. Under his direction, one model (Claude) drafted the protocols and wrote most of the analysis code and text
+drafts. The other (Codex) recomputed the headline results with separate code from the written definitions, in a
+separate workspace, and committed its first numbers before any comparison. A result counted only after both agreed or
+a disagreement was explained. Neither model decided what was published.
+
+\paragraph{The data system.} Before this paper, the project built a read-only system to look for inefficiencies in
+real time; it held no wallet and placed no orders. It had a six-hourly catalogue of every listed market, with market
+text stored under content hashes so that each version is kept (Section~\ref{sec:terms}); order-book snapshots with
+depth and fee readings; recordings of the live order-book stream; and a forecasting pilot in which language models
+priced markets from frozen prompts and dated evidence (38 forecasts on 7 events, too few to evaluate). Offsite backups
+were restored in full in isolation before collection restarted, and disk guards and alerts were added. A full disk
+stopped collection on 2026-09-06, and the restart took a month. The system supplied the order-book data for the null
+tests and the forward test (Section~\ref{sec:nulls}) and the working rules used here: frozen decision rules, an
+independent recomputation and kept failures. Most of what it collected appears in no result here.
+
+\paragraph{What the checks caught.} Two items came from the independent recomputation. The others came from a review
+after the run, an on-chain spot check and a frozen stop rule.
+\begin{itemize}[nosep]
+  \item A time-zone artifact that made the first date-field design measure a convention instead of the question
+        (Section~\ref{sec:terms}). The designing model's own review found it after the run. It was disclosed, not
+        repaired after the fact.
+  \item 28,554 trade rows with no market identifier, found by the second implementation. They match the replication's
+        intermediate count gap.
+  \item A recording convention, found by the on-chain spot check: for mint and merge fills, the dataset records the
+        side the taker did not act on.
+  \item A date-boundary bug in experiment A's selection code that moved one wallet across the false-discovery cutoff
+        (Section~\ref{sec:skill}). It was found because the second implementation disagreed on one pre-specified
+        number.
+  \item A forward test whose own frozen data-quality gate failed. It was reported as invalid rather than rescued.
+\end{itemize}
+
+\paragraph{What it cost.} Process can grow faster than results. An audit of the project's private repository
+(2026-11-21, classifying commits by keyword, so approximate) found:
+\begin{itemize}[nosep]
+  \item about 24\% of non-merge commits (201 of 836) touched only status, handoff, review or rules files;
+  \item about 382 process documents, against about 11 result documents and about 20 result READMEs;
+  \item a scheduled agent loop that ran for about three weeks and closed no research question;
+  \item every result in this paper came from short, deadline-driven work sessions: early October, 11--17 November,
+        and the 22--24 November sprint for experiment A.
+\end{itemize}
+
+\paragraph{Lessons.}
+\begin{enumerate}[nosep]
+  \item Rules fixed in advance and one independent recomputation paid for themselves. They caught real errors, and
+        they let null results be reported without argument.
+  \item Standing process without a deadline did not pay. Status files, review rounds and automated loops produced
+        documents, not answers.
+  \item What worked was short, time-boxed sessions on data already in hand, each with a written stop rule and one
+        independent check.
+\end{enumerate}
+
+\end{document}

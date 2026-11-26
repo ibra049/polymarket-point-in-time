@@ -1,0 +1,108 @@
+{
+ "protocol_sha256": "9b79a162f54ea47335ec93ecebe773bb3525aa3ab87fdc3e9c52c7241e3bc0d6",
+ "n_wallet_event": 35379271,
+ "n_wallets": 1772178,
+ "agg_files": 48,
+ "split_R": {
+  "N_eligible": 43240,
+  "0.05": {
+   "skilled_part1": 2191,
+   "skilled_part2": 2237,
+   "both": 754,
+   "persistence": 0.34413509812870835,
+   "base_rate_part2": 0.05173450508788159
+  },
+  "0.025": {
+   "skilled_part1": 1578,
+   "skilled_part2": 1602,
+   "both": 615,
+   "persistence": 0.3897338403041825,
+   "base_rate_part2": 0.037049028677150785
+  },
+  "0.01": {
+   "skilled_part1": 1135,
+   "skilled_part2": 1096,
+   "both": 512,
+   "persistence": 0.4511013215859031,
+   "base_rate_part2": 0.025346901017576317
+  }
+ },
+ "split_C": {
+  "N_eligible": 6454,
+  "0.05": {
+   "skilled_part1": 457,
+   "skilled_part2": 479,
+   "both": 168,
+   "persistence": 0.3676148796498906,
+   "base_rate_part2": 0.07421753951038115
+  },
+  "0.025": {
+   "skilled_part1": 322,
+   "skilled_part2": 363,
+   "both": 118,
+   "persistence": 0.36645962732919257,
+   "base_rate_part2": 0.056244189649829565
+  },
+  "0.01": {
+   "skilled_part1": 247,
+   "skilled_part2": 284,
+   "both": 87,
+   "persistence": 0.3522267206477733,
+   "base_rate_part2": 0.04400371862410908
+  }
+ },
+ "sens_R_per_event_flip": {
+  "N_eligible": 43240,
+  "0.05": {
+   "skilled_part1": 2215,
+   "skilled_part2": 2168,
+   "both": 800,
+   "persistence": 0.3611738148984199,
+   "base_rate_part2": 0.050138760407030525
+  },
+  "0.025": {
+   "skilled_part1": 1474,
+   "skilled_part2": 1441,
+   "both": 658,
+   "persistence": 0.44640434192673,
+   "base_rate_part2": 0.03332562442183164
+  },
+  "0.01": {
+   "skilled_part1": 980,
+   "skilled_part2": 979,
+   "both": 549,
+   "persistence": 0.560204081632653,
+   "base_rate_part2": 0.022641073080481036
+  }
+ },
+ "sens_R_excl_maker_gt_0.5": {
+  "N_eligible": 33265,
+  "0.05": {
+   "skilled_part1": 1237,
+   "skilled_part2": 1296,
+   "both": 315,
+   "persistence": 0.25464834276475345,
+   "base_rate_part2": 0.03895986772884413
+  },
+  "0.025": {
+   "skilled_part1": 831,
+   "skilled_part2": 873,
+   "both": 249,
+   "persistence": 0.2996389891696751,
+   "base_rate_part2": 0.026243799789568617
+  },
+  "0.01": {
+   "skilled_part1": 565,
+   "skilled_part2": 544,
+   "both": 198,
+   "persistence": 0.3504424778761062,
+   "base_rate_part2": 0.01635352472568766
+  }
+ },
+ "context_full_sample_share_z_ge_1.645": {
+  "n_wallets": 1772178,
+  "n": 60667,
+  "share": 0.034233017225132015
+ },
+ "anchor_label": "ANCHOR-PASS"
+}

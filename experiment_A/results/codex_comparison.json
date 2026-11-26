@@ -1,0 +1,174 @@
+{
+ "compared_utc": "2026-11-23",
+ "codex_branch": "codex_recompute/",
+ "codex_commit_results": "c083754",
+ "codex_commit_report": "0d86ba0",
+ "captain_holdout_code": "2ec0d13",
+ "holdout": {
+  "H1_N": {
+   "quantity": "H1 N eligible",
+   "captain": 43240,
+   "codex": 43240,
+   "tolerance": "0.005 rel",
+   "within": true
+  },
+  "H1_pers": {
+   "quantity": "H1 persistence",
+   "captain": 0.344135,
+   "codex": 0.34413509812870835,
+   "tolerance": "1.0 pp",
+   "within": true
+  },
+  "H2_pers": {
+   "quantity": "H2 persistence",
+   "captain": 0.367615,
+   "codex": 0.3676148796498906,
+   "tolerance": "1.0 pp",
+   "within": true
+  },
+  "H3_m": {
+   "quantity": "H3 m",
+   "captain": 86266,
+   "codex": 86344,
+   "tolerance": "0.005 rel",
+   "within": true
+  },
+  "H3_skill": {
+   "quantity": "H3 |SKILL|",
+   "captain": 69,
+   "codex": 69,
+   "tolerance": "skill",
+   "within": true
+  },
+  "H4_N": {
+   "quantity": "H4 N exec 1h",
+   "captain": 13236,
+   "codex": 13231,
+   "tolerance": "0.01 rel",
+   "within": true
+  },
+  "H4_rbar": {
+   "quantity": "H4 rbar",
+   "captain": -0.02412376412448929,
+   "codex": -0.024015833091360135,
+   "tolerance": "0.15 pp",
+   "within": true
+  },
+  "H4_se": {
+   "quantity": "H4 SE",
+   "captain": 0.012242324624779486,
+   "codex": 0.01219021967190065,
+   "tolerance": "0.1 rel",
+   "within": true
+  },
+  "H5_ebar": {
+   "quantity": "H5 ebar_OOS",
+   "captain": 0.023278076324811457,
+   "codex": 0.023380522670890795,
+   "tolerance": "0.1 pp",
+   "within": true
+  },
+  "H5_rho": {
+   "quantity": "H5 rho",
+   "captain": 0.4523809523809524,
+   "codex": 0.47619047619047616,
+   "tolerance": "1.5 pp",
+   "within": false
+  },
+  "label_anchor": {
+   "quantity": "anchor label",
+   "captain": "ANCHOR-PASS",
+   "codex": "ANCHOR-PASS",
+   "tolerance": "exact",
+   "within": true
+  },
+  "label_copy": {
+   "quantity": "copy label",
+   "captain": "NOT COPYABLE historical simulation fee-schedule-sensitive",
+   "codex": "NOT COPYABLE historical simulation fee-schedule-sensitive",
+   "tolerance": "exact",
+   "within": true
+  },
+  "label_persist": {
+   "quantity": "persistence label",
+   "captain": "PERSISTENT",
+   "codex": "PERSISTENT",
+   "tolerance": "exact",
+   "within": true
+  }
+ },
+ "fold1_captain_vs_codex": {
+  "m": [
+   29358,
+   29359
+  ],
+  "n_skill": [
+   19,
+   19
+  ],
+  "N_exec_1h": [
+   2936,
+   2936
+  ],
+  "rbar_1h": [
+   -0.03444970535015342,
+   -0.03444970535015342
+  ],
+  "se_1h": [
+   0.023851787223006314,
+   0.02385178722300631
+  ],
+  "ebar_oos": [
+   0.04847625573765107,
+   0.048476255737651075
+  ],
+  "rho": [
+   0.5833333333333334,
+   0.5833333333333334
+  ]
+ },
+ "misses": [
+  "H5_rho"
+ ],
+ "reconciliation": {
+  "rung": "usable selection bets (protocol \u00a78 ladder): captain 17,566,615 vs codex 17,570,226",
+  "cause": "captain select_wallets.py cut S at 'S 23:59:59+00'; protocol S2 is the date 2025-12-31, so markets with expiration_time 2025-12-31 23:59:59.999 UTC (14 markets) qualify. Codex reading (< 2026-01-01) is the protocol-correct one.",
+  "effect": "one borderline wallet swaps across the BH cutoff (p+ 6.08e-5 vs 8.23e-5 around cutoff 7.70e-5): captain SKILL has 0xbacd00c9 (not significant OOS), codex has 0xcdb1f1ef (significant OOS) -> rho 19/42 vs 20/42",
+  "check": "captain selection rerun with the corrected boundary (scratch, outcome-blind for 2026, holdout files untouched): usable 17,570,083, m 86,343, SKILL set identical to codex (69/69), PNL set identical; captain per-wallet OOS test then gives rho 20/42 = 0.476",
+  "labels_affected": "copy label: yes (see rerun)"
+ },
+ "rerun_bugfix_2026_11_24": {
+  "code": "db3e7c0",
+  "results": "results/holdout_r1_results.json",
+  "captain_bugfixed": {
+   "m": 86343,
+   "n_skill": 69,
+   "N_exec_1h": 13232,
+   "rbar_1h": -0.02327,
+   "ci": [
+    -0.04723,
+    0.00069
+   ],
+   "copy_label": "INCONCLUSIVE (historical simulation)",
+   "persistence_label": "PERSISTENT",
+   "rho": 0.47619047619047616,
+   "ebar_oos": 0.023395
+  },
+  "codex": {
+   "m": 86344,
+   "n_skill": 69,
+   "N_exec_1h": 13231,
+   "rbar_1h": -0.024016,
+   "ci": [
+    -0.047909,
+    -0.000123
+   ],
+   "copy_label": "NOT COPYABLE historical simulation fee-schedule-sensitive",
+   "persistence_label": "PERSISTENT",
+   "rho": 0.47619047619047616,
+   "ebar_oos": 0.023381
+  },
+  "skill_sets_identical": true,
+  "reading": "numbers within tolerance; copy label differs because the 1h CI upper bound sits within 0.07 pp of zero; reported as INCONCLUSIVE (borderline)"
+ }
+}

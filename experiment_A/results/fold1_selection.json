@@ -1,0 +1,46 @@
+{
+ "fold": "fold1",
+ "S": "2025-06-30",
+ "usable_selection_bets_all_wallets": 5829061,
+ "wallets_with_bets": 714947,
+ "m_eligible": 29358,
+ "n_skill": 19,
+ "bh_cutoff_p": 6.200558686003375e-05,
+ "pi0_hat": 1.0,
+ "skilled_share": 0.0,
+ "unskilled_share": 0.0142789018325499,
+ "est_fdr_at_gamma": {
+  "0.01": 1.0793382352941177,
+  "0.05": 1.494806517311609
+ },
+ "skill_and_pnl_over_pnl": 0.15789473684210525,
+ "robust_one_bet_per_cat_day": {
+  "m": 12809,
+  "n_skill": 3,
+  "pi0": 1.0
+ },
+ "skill_entry_price_mix": {
+  "count": 10943.0,
+  "mean": 0.5328730916381625,
+  "std": 0.25708788708205194,
+  "min": 0.05,
+  "25%": 0.32999999999999996,
+  "50%": 0.53,
+  "75%": 0.75,
+  "max": 0.95
+ },
+ "bin_counts": {
+  "0": 14703,
+  "1": 9710,
+  "2": 4069,
+  "3": 799,
+  "4": 77
+ },
+ "bin_counts_skill": {
+  "0": 2,
+  "1": 2,
+  "2": 6,
+  "3": 5,
+  "4": 4
+ }
+}

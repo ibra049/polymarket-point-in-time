@@ -7,7 +7,11 @@ assume it was known when each trade happened. This repository tests that
 assumption on Polymarket, and releases every list, script and frozen protocol
 needed to check the results.
 
-**Technical note:** [`note/note.pdf`](note/) (3–4 pages; Markdown source in `note/note.md`).
+**Working paper v2 (November 2026):** [`note_v2/paper_v2.pdf`](note_v2/paper_v2.pdf), "Known at the Time?
+Point-in-Time Data, Trader Skill and Copy Trading on Polymarket" (10 pages). It adds a walk-forward test of trader
+skill and a copy-trading test ([`experiment_A/`](experiment_A/)) to the v1 results below.
+
+**Technical note v1:** [`note/note.pdf`](note/) (3–4 pages; Markdown source in `note/note.md`).
 
 ## Findings
 
@@ -17,6 +21,8 @@ needed to check the results.
 | **Deadline edits** | Of 5,559 "will X happen by ⟨date⟩" markets, 38 (0.68%, 20 events) had their deadline materially changed after creation: 31 extended (median +59 days) and 7 moved earlier. Creation-time text is recovered from on-chain records, and every flagged market is listed with both texts. | `deadline_edits/` |
 | **Population edit rate** | In a pre-registered random sample of 1,000 verifiable markets, 0.7% had their title changed after creation, 1 of 641 comparable deadlines moved (by 24 h), and 0.8% had an on-chain update to their terms. Independently recomputed and spot-checked on-chain. | `edit_rate/` |
 | **Date fields and outcomes** | The dataset's realized closing time is strongly associated with the outcome (+44 percentage points), so it must not be used as a scheduled date. The scheduled expiration field shows a smaller association (+19 points, CI 10–28) that falls short of the pre-registered threshold. | `date_fields/` |
+| **Trader skill (v2)** | Judged against the prices they paid (exact test, Benjamini–Hochberg at 10%), 69 of 86,343 eligible wallets pass. In a holdout scored once (entries 2026-01-01 to 03-15) they win 2.34 points more often than their prices imply (95% CI 1.98–2.70). Wallets ranked by past profit do about as well. Verdict: PERSISTENT. | `experiment_A/` |
+| **Copy trading (v2)** | Historical simulation, not a trading claim. The same entries return +6.05% per $1 at the wallets' own prices, about zero one minute later before fees, and −2.61% after current fees. At the primary one-hour delay the result is −2.33% (CI −4.72 to +0.07): INCONCLUSIVE, borderline. A date-boundary bug found by the independent recompute was fixed and the holdout rerun once; both runs are reported. | `experiment_A/` |
 | **Null results** | No YES/NO arbitrage in quotes (a mirrored book). No basket arbitrage above fees at 6-hourly cadence. Equal-weight taker favorite buying is ruled out by the taker fees in force on 2026-10-05. Each result is scoped to what was tested. | `negative_results/` (fee screen: `negative_results/fee_screen/`) |
 | **Options benchmark (E-006)** | A forward test of Bitcoin daily markets against option-implied probabilities ended **INVALID-RUN**: its frozen pipeline check failed on 12 of 61 snapshots (limit 5%). The failures were traced to inconsistent (non-convex) source option data. The statistic is not interpreted, and the question stays open. | `options_benchmark/` |
 
@@ -79,9 +85,13 @@ snapshot_download(
 | `edit_rate/` | `sample.py` then `measure.py` on the shipped trimmed Gamma file | markets |
 | `date_fields/` | stage 1, then run, for PN-3 and PN-3b | markets, predictions, user_features, trades |
 | `negative_results/` | `python mirrored_book.py data/snapshots.csv.gz`; `negrisk_basket/E-002_compute.py ../data`; `fee_screen/E-001_compute.py` | shipped files only |
+| `experiment_A/` | `code/run_all_agg.sh`, then `select_wallets.py`, `entry_bets.py`, `exec_prices.py`, `score.py` per fold (see `RUN_LOG.md`); independent version in `codex_recompute/` | trades, markets |
 | `options_benchmark/` | offline `analyze(...)` on the shipped snapshots (see its README) | shipped files only |
 
 Steps that re-query Polygon (the creation-time texts) or Polymarket's API are optional. Their raw
 responses are shipped, so every number can be checked without network access. Protocol files are
 verbatim copies, so some of them name the author's private working repository (`polysignal-ops`)
 or local database (`polysignal.db`), and some use repository-relative paths from that repository (for example `research/...`, `src/analysis/...`, the `data/e006` branch). They are kept byte-identical because their sha256 values are pinned and checked; editing them would break that check. Neither is needed to rerun anything here.
+
+In `experiment_A/RUN_LOG.md` and `RESULTS_A.md`, "captain" means the Claude session that built the analysis under
+the author's direction, and "Codex" is the second model that recomputed it independently from the written protocol.
