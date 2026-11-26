@@ -99,8 +99,8 @@ Benjamini--Hochberg correction), and 46\% of accounts skilled on a random traini
 the test events. A robustness check draws outcomes at each trade's execution price, close to our test against the
 price. They conclude that an informed minority makes prices accurate. Akey et al.\ (2026a) find modest month-to-month
 persistence that may reflect selection, and a mixture model with a price benchmark puts the share of users with some
-skill at 29\%. Della Vedova (2026), as Akey et al.\ (2026a) describe it, separates the directional and execution parts of profit, and Akey et al.\ (2026b)
-show that quotes, not trades, carry most price discovery. Our differences are a walk-forward holdout scored once, in
+skill at 29\% of those with at least 20 resolved trades. Della Vedova (2026), as Akey et al.\ (2026a) describe it, separates the directional and execution parts of profit, and Akey et al.\ (2026b)
+show that quotes carry several times more price discovery than trades. Our differences are a walk-forward holdout scored once, in
 place of a random split of events, and a test of whether a follower could earn the edge after a delay and fees. None
 of the papers we read runs such a test; the copy-trading backtests we found come from vendors and rank wallets by
 realized profit or win rate.
@@ -180,12 +180,14 @@ difference.
 
 \paragraph{Recording terms as they happen.} On-chain records give the creation-time text but not when later edits
 happened, and Polymarket's API serves only the current text. The remedy is a forward record. For the project behind
-this paper we ran a read-only collector that every six hours stored the text of every listed market under a content
-hash: 43 complete runs from 2026-08-22 to 2026-09-05, each covering 63,824--108,209 markets (about 3.5 million market
-observations), alongside order-book snapshots and a live stream of book updates. The null tests of
-Section~\ref{sec:nulls} use one day of it. A storage failure stopped it on 2026-09-06, and we do not analyse its edit
+this paper we ran a read-only collector that every six hours stored the text of listed markets under a content
+hash: 43 complete runs from 2026-08-22 to 2026-09-05, each covering 63,824--108,209 markets (observation IDs up to about
+3.5 million), alongside order-book snapshots and a live stream of book updates. The two order-book null tests of
+Section~\ref{sec:nulls} use a one-day pre-production capture by the same collector (2026-08-20/21), made just before
+this record begins. A storage failure stopped it on 2026-09-06, and we do not analyse its edit
 counts here. The point for data users is practical: a point-in-time record of prediction-market terms exists only if
-someone collects it as it happens. The public quote data used by Akey et al.\ (2026b), for example, begin on 2026-02-21.
+someone collects it as it happens. The same holds for order books: the public quote data used by Akey et al.\ (2026b) begin on 2026-02-21, when a
+third party started recording.
 
 \subsection{Do date fields encode the outcome?}
 The dataset documents two date fields: \code{expiration\_time} (``scheduled expiration / settlement time'') and
@@ -229,7 +231,8 @@ replication. With fills from 2023--2025, random halves of each wallet's events a
 $\alpha = 0.05$, 34.4\% of wallets classed skilled on one half are classed skilled on the other (754 of 2,191; 43,240
 eligible wallets). This lies inside the band fixed in advance (29--59\%) around the 44\% in press coverage. The paper
 itself reports 46\%, which leaves our figure inside a band of the same width. It randomizes one sign per event rather
-than per fill and requires at least 10 events, so our imitation is looser than the method. A time-ordered split gives
+than per fill, which would overstate skill, and removes market makers first, so our imitation is less conservative
+than the method. A time-ordered split gives
 36.8\%. Our sample holds 1,772,178 wallets (paper: 1.72 million accounts), and 3.4\% of them clear $z \ge 1.645$ on
 the full sample (paper: 3.2\%).
 
@@ -375,8 +378,8 @@ came before the output. $^c$ Historical simulation; borderline: our first run an
         the audited markets. Edit timing is unobserved.
   \item \textbf{No published result is shown to change.} We did not recompute the replicated paper's Table 14. The
         date-field test covers by-deadline markets only, and the two order-book tests cover one day.
-  \item \textbf{Execution.} The copy test uses trade prints, not quotes, with no depth or capacity. Quotes lead
-        trades in price discovery and trades cluster when books are tight (Akey et al., 2026b), so prints likely
+  \item \textbf{Execution.} The copy test uses trade prints, not quotes, with no depth or capacity. Most price
+        discovery happens in quotes rather than trades, and trades cluster when books are tight (Akey et al., 2026b), so prints likely
         understate what a follower would pay, and our copy returns are if anything optimistic. The test also applies
         today's fee schedule to a past in which most markets had no fees. The one-hour label is borderline at current fees, and lower fee readings move its interval further above zero.
   \item \textbf{One holdout quarter.} Most own-price entries are short crypto windows, which drop out at a one-hour
@@ -386,7 +389,7 @@ came before the output. $^c$ Historical simulation; borderline: our first run an
         by event and day, not by wallet.
   \item \textbf{Wallets are not people.} Our code did not compute the protocol's descriptive wash-trading flag; the
         independent recompute did, and flagged no selected wallet. The anchor imitates a method from its press
-        description and is looser than the published method (Section~\ref{sec:skill}).
+        description and is less conservative than the published method (Section~\ref{sec:skill}).
   \item \textbf{Two protocol sensitivities.} Removing wallets whose fills are mostly maker fills lowers the anchor's
         persistence to 25.5\%, outside the band. Keeping one bet per category and day leaves 9 of 34,529 wallets
         selected.
@@ -424,12 +427,12 @@ counts there were not independently recomputed and are labeled as such.
         Statistical Society B} 57(1), 289--300.
   \item Cardozo, M., Rivero-Wildemauwe, J.\,I. (2026). The Favorite-Longshot Bias in Prediction Markets: Evidence from
         Polymarket. arXiv:2609.12878.
+  \item Della Vedova, J. (2026). Who Profits from Prediction Markets? Execution, Not Information. Working paper
+        (not read; described in Akey et al., 2026a).
   \item Fama, E., French, K. (2010). Luck versus skill in the cross-section of mutual fund returns. \emph{Journal of
         Finance} 65(5), 1915--1947.
   \item G\'omez-Cram, R., Guo, Y., Jensen, T.\,I., Kung, H. (2026). Prediction Market Accuracy: Crowd Wisdom or
         Informed Minority? SSRN 6617059.
-  \item Della Vedova, J. (2026). Who Profits from Prediction Markets? Execution, Not Information. Working paper
-        (not read; described in Akey et al., 2026a).
   \item Ljungqvist, A., Malloy, C., Marston, F. (2009). Rewriting history. \emph{Journal of Finance} 64(4), 1935--1960.
   \item Nechepurenko, M. (2026). Resolution Is Not Settlement, Part I: Oracle Adjudication and Semantic Governance on
         Polymarket. arXiv:2609.15368.
@@ -453,13 +456,14 @@ separate workspace, and committed its first numbers before any comparison. A res
 a disagreement was explained. Neither model decided what was published.
 
 \paragraph{The data system.} Before this paper, the project built a read-only system to look for inefficiencies in
-real time; it held no wallet and placed no orders. It had a six-hourly catalogue of every listed market, with market
+real time; it held no wallet and placed no orders. It had a six-hourly catalogue of listed markets (up to 108,209 per run), with market
 text stored under content hashes so that each version is kept (Section~\ref{sec:terms}); order-book snapshots with
 depth and fee readings; recordings of the live order-book stream; and a forecasting pilot in which language models
 priced markets from frozen prompts and dated evidence (38 forecasts on 7 events, too few to evaluate). Offsite backups
 were restored in full in isolation before collection restarted, and disk guards and alerts were added. A full disk
-stopped collection on 2026-09-06, and the restart took a month. The system supplied the order-book data for the null
-tests and the forward test (Section~\ref{sec:nulls}) and the working rules used here: frozen decision rules, an
+stopped collection on 2026-09-06; it restarted three weeks later and passed its restart checks after a month. The
+system's collector supplied the one-day order-book capture for the two order-book null tests; the forward test used a
+separate hourly collector built for it (Section~\ref{sec:nulls}). The system also gave the working rules used here: frozen decision rules, an
 independent recomputation and kept failures. Most of what it collected appears in no result here.
 
 \paragraph{What the checks caught.} Two items came from the independent recomputation. The others came from a review
