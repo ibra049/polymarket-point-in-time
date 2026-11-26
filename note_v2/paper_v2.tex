@@ -101,9 +101,13 @@ price. They conclude that an informed minority makes prices accurate. Akey et al
 persistence that may reflect selection, and a mixture model with a price benchmark puts the share of users with some
 skill at 29\% of those with at least 20 resolved trades. Della Vedova (2026), as Akey et al.\ (2026a) describe it, separates the directional and execution parts of profit, and Akey et al.\ (2026b)
 show that quotes carry several times more price discovery than trades. Our differences are a walk-forward holdout scored once, in
-place of a random split of events, and a test of whether a follower could earn the edge after a delay and fees. None
-of the papers we read runs such a test; the copy-trading backtests we found come from vendors and rank wallets by
-realized profit or win rate.
+place of a random split of events, and a test of whether a follower could earn the edge after a delay and fees. The
+closest copy-trading study, Jia and Sun (2026), screens wallets by win-rate and profit rules and runs a short forward
+paper and live test in October 2026 at execution-time order-book prices; its results ``confirm the feasibility of
+real-time on-chain copy trading but do not establish consistent profitability.'' We instead select wallets with a
+false-discovery-controlled test, evaluate a full holdout quarter against matched comparison groups, and vary the delay
+from one minute to one day. Other copy-trading backtests we found come from vendors and rank wallets by realized
+profit or win rate.
 
 We borrow from the mutual-fund literature on luck and skill, which asks how many apparent winners chance alone would
 produce (Barras, Scaillet and Wermers, 2010; Fama and French, 2010). We control the false-discovery rate (Benjamini
@@ -433,6 +437,8 @@ counts there were not independently recomputed and are labeled as such.
         Finance} 65(5), 1915--1947.
   \item G\'omez-Cram, R., Guo, Y., Jensen, T.\,I., Kung, H. (2026). Prediction Market Accuracy: Crowd Wisdom or
         Informed Minority? SSRN 6617059.
+  \item Jia, H., Sun, S. (2026). Beyond Profit Rankings: Identifying, Understanding, and Evaluating Smart Money in
+        Prediction Markets. arXiv:2610.34754.
   \item Ljungqvist, A., Malloy, C., Marston, F. (2009). Rewriting history. \emph{Journal of Finance} 64(4), 1935--1960.
   \item Nechepurenko, M. (2026). Resolution Is Not Settlement, Part I: Oracle Adjudication and Semantic Governance on
         Polymarket. arXiv:2609.15368.
