@@ -2,6 +2,8 @@
 
 Ibrahim El Makhtoum · November 2026
 
+[Working paper (PDF)](note_v2/paper_v2.pdf) · [The PolySignal system behind it](SYSTEM.md) · [How to cite](#cite)
+
 Prediction-market backtests usually take market metadata from today's API and
 assume it was known when each trade happened. This repository tests that
 assumption on Polymarket, and releases every list, script and frozen protocol
@@ -51,7 +53,16 @@ wallet, places no orders and does no live trading.
 Each folder's README gives the question, the frozen rule, the inputs with
 checksums, the command to rerun, and the limits of the claim.
 
+## Where this came from
+
+This repository is the public output of PolySignal, a read-only research system I built for Polymarket: a market
+catalogue of up to 108,000 markets recorded every six hours, order-book snapshots and live order-book streams, offsite
+backups with restore tests, and a small lab of AI coding agents working under frozen rules with independent
+recomputation. [`SYSTEM.md`](SYSTEM.md) describes it, including the outage that stopped it and the recovery.
+
 ## Data and licences
+
+- Code in this repository: MIT ([`LICENSE`](LICENSE)). Paper, protocols and documentation: CC BY 4.0.
 
 - Polymarket Users v1.3 (Akey, Grégoire, Harvie and Martineau, 2026), Hugging
   Face `vgregoire/polymarket-users` @ `91ddb961`, CC-BY-4.0. Fields that come
@@ -95,3 +106,10 @@ or local database (`polysignal.db`), and some use repository-relative paths from
 
 In `experiment_A/RUN_LOG.md` and `RESULTS_A.md`, "captain" means the Claude session that built the analysis under
 the author's direction, and "Codex" is the second model that recomputed it independently from the written protocol.
+
+## Cite
+
+El Makhtoum, I. (2026). *Known at the Time? Point-in-Time Data, Trader Skill and Copy Trading on Polymarket.*
+Working paper, v2. https://github.com/ibra049/polymarket-point-in-time
+
+GitHub's "Cite this repository" button gives the same reference from [`CITATION.cff`](CITATION.cff).

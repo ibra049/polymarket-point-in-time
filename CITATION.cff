@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this code, data outputs or paper, please cite the working paper below."
+title: "polymarket-point-in-time: code, frozen protocols and outputs for 'Known at the Time?'"
+type: software
+version: "2.0"
+date-released: "2026-11-28"
+license: MIT
+repository-code: "https://github.com/ibra049/polymarket-point-in-time"
+authors:
+  - family-names: "El Makhtoum"
+    given-names: "Ibrahim"
+keywords:
+  - prediction markets
+  - Polymarket
+  - point-in-time data
+  - backtesting
+  - trader skill
+  - copy trading
+  - replication
+preferred-citation:
+  type: report
+  title: "Known at the Time? Point-in-Time Data, Trader Skill and Copy Trading on Polymarket"
+  authors:
+    - family-names: "El Makhtoum"
+      given-names: "Ibrahim"
+  year: 2026
+  month: 11
+  notes: "Working paper, version 2"
+  url: "https://github.com/ibra049/polymarket-point-in-time/blob/main/note_v2/paper_v2.pdf"
