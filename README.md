@@ -2,6 +2,8 @@
 
 Ibrahim El Makhtoum · November 2026
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24641181.svg)](https://doi.org/10.5281/zenodo.24641181)
+
 [Working paper (PDF)](note_v2/paper_v2.pdf) · [The PolySignal system behind it](SYSTEM.md) · [How to cite](#cite)
 
 Prediction-market backtests usually take market metadata from today's API and
@@ -110,6 +112,6 @@ the author's direction, and "Codex" is the second model that recomputed it indep
 ## Cite
 
 El Makhtoum, I. (2026). *Known at the Time? Point-in-Time Data, Trader Skill and Copy Trading on Polymarket.*
-Working paper, v2. https://github.com/ibra049/polymarket-point-in-time
+Working paper, v2. https://doi.org/10.5281/zenodo.24641181
 
 GitHub's "Cite this repository" button gives the same reference from [`CITATION.cff`](CITATION.cff).
